@@ -1,4 +1,3 @@
-
 #include <math.h>
 
 // ==========================================
@@ -20,11 +19,18 @@ const int DIR2 = 10;
 
 // ---------- MOTION SETTINGS ----------
 
-const float TARGET_DISTANCE = 14.0;  // meters
+const float TARGET_DISTANCE = 20.3;  // meters
 const float MAX_SPEED = 0.8;        // m/s
 const float ACCELERATION = 0.9;     // m/s^2
 
 const int MAX_PWM = 180;
+
+// ---------- STRAIGHT-LINE TRIM ----------
+// Assumes Motor 1 is the LEFT wheel.
+// If veering RIGHT: decrease slightly (e.g., 0.94, 0.93)
+// If veering LEFT:  increase slightly (e.g., 0.96, 0.97)
+const float MOTOR1_TRIM_FWD = 0.92; 
+const float MOTOR1_TRIM_REV = 0.92; 
 
 // ---------- MOTOR DIRECTIONS ----------
 
@@ -58,22 +64,26 @@ void setMotorSpeed(float speed, bool forward) {
 
   speed = constrain(speed, 0.0, MAX_SPEED);
 
-  int pwm = (int)((speed / MAX_SPEED) * MAX_PWM);
+  int basePwm = (int)((speed / MAX_SPEED) * MAX_PWM);
+  int pwm1 = basePwm;
+  int pwm2 = basePwm;
 
   if (forward) {
 
     digitalWrite(DIR1, MOTOR1_FORWARD);
     digitalWrite(DIR2, MOTOR2_FORWARD);
+    pwm1 = (int)(basePwm * MOTOR1_TRIM_FWD);
 
   } else {
 
     digitalWrite(DIR1, !MOTOR1_FORWARD);
     digitalWrite(DIR2, !MOTOR2_FORWARD);
+    pwm1 = (int)(basePwm * MOTOR1_TRIM_REV);
 
   }
 
-  analogWrite(PWM1, pwm);
-  analogWrite(PWM2, pwm);
+  analogWrite(PWM1, pwm1);
+  analogWrite(PWM2, pwm2);
 
 }
 
