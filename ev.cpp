@@ -17,10 +17,11 @@ const int DIR1 = 4;
 const int PWM2 = 9;
 const int DIR2 = 10;
 
-// ---------- TARGET DISTANCE ----------
+// ---------- TARGET DISTANCES ----------
 
-// Enter the ACTUAL real-world distance you want the EV to travel (in meters)
-const float DESIRED_METERS = 12.0;
+// Enter the ACTUAL real-world distances (in meters) for each leg
+const float FORWARD_METERS = 3;   // Distance to drive forward
+const float BACKWARD_METERS = 2;   // Distance to drive backward (change as needed)
 
 // Calibrated Linear Regression: Code Distance = m * Desired Meters + b
 // Scaled for MAX_PWM = 220: 1.75 * (180 / 220) = 1.43
@@ -38,8 +39,8 @@ const int MAX_PWM = 220;            // Locked at 220
 // Assumes Motor 1 is the LEFT wheel.
 // If veering RIGHT: decrease slightly (e.g., 0.94, 0.93)
 // If veering LEFT:  increase slightly (e.g., 0.96, 0.97)
-const float MOTOR1_TRIM_FWD = 0.95; 
-const float MOTOR1_TRIM_REV = 0.95; 
+const float MOTOR1_TRIM_FWD = 0.92; 
+const float MOTOR1_TRIM_REV = 0.92; 
 
 // ---------- MOTOR DIRECTIONS ----------
 
@@ -65,7 +66,6 @@ unsigned long previousTime = 0;
 float metersToCodeDistance(float desiredMeters) {
   if (desiredMeters == 0.0) return 0.0;
   float sign = (desiredMeters > 0.0) ? 1.0 : -1.0;
-  // MULTIPLIES by slope (1.43 * 10.0 - 0.1 = 14.2 units)
   float calibrated = (CALIBRATION_SLOPE * fabs(desiredMeters)) + CALIBRATION_INTERCEPT;
   return sign * calibrated;
 }
@@ -241,7 +241,7 @@ void runEV() {
   Serial.println("EV STARTING");
 
   // STEP 1: FORWARD
-  runTrapezoidalMotion(DESIRED_METERS);
+  runTrapezoidalMotion(FORWARD_METERS);
 
   stopMotors();
 
@@ -250,7 +250,7 @@ void runEV() {
   delay(1000);
 
   // STEP 2: BACKWARD
-  runTrapezoidalMotion(-DESIRED_METERS);
+  runTrapezoidalMotion(-BACKWARD_METERS);
 
   stopMotors();
 
