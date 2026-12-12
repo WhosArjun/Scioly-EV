@@ -39,8 +39,8 @@ const int MAX_PWM = 220;            // Locked at 220
 // Assumes Motor 1 is the LEFT wheel.
 // If veering RIGHT: decrease slightly (e.g., 0.94, 0.93)
 // If veering LEFT:  increase slightly (e.g., 0.96, 0.97)
-const float MOTOR1_TRIM_FWD = 0.92; 
-const float MOTOR1_TRIM_REV = 0.92; 
+const float MOTOR1_TRIM_FWD = 0.925; 
+const float MOTOR1_TRIM_REV = 0.925; 
 
 // ---------- MOTOR DIRECTIONS ----------
 
