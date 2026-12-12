@@ -17,20 +17,29 @@ const int DIR1 = 4;
 const int PWM2 = 9;
 const int DIR2 = 10;
 
+// ---------- TARGET DISTANCE ----------
+
+// Enter the ACTUAL real-world distance you want the EV to travel (in meters)
+const float DESIRED_METERS = 12.0;
+
+// Calibrated Linear Regression: Code Distance = m * Desired Meters + b
+// Scaled for MAX_PWM = 220: 1.75 * (180 / 220) = 1.43
+const float CALIBRATION_SLOPE = 1.43;
+const float CALIBRATION_INTERCEPT = -0.1;
+
 // ---------- MOTION SETTINGS ----------
 
-const float TARGET_DISTANCE = 20.3;  // meters
-const float MAX_SPEED = 0.8;        // m/s
+const float MAX_SPEED = 0.8;        // m/s (internal timing scale—leave at 0.8)
 const float ACCELERATION = 0.9;     // m/s^2
 
-const int MAX_PWM = 180;
+const int MAX_PWM = 220;            // Locked at 220
 
 // ---------- STRAIGHT-LINE TRIM ----------
 // Assumes Motor 1 is the LEFT wheel.
 // If veering RIGHT: decrease slightly (e.g., 0.94, 0.93)
 // If veering LEFT:  increase slightly (e.g., 0.96, 0.97)
-const float MOTOR1_TRIM_FWD = 0.92; 
-const float MOTOR1_TRIM_REV = 0.92; 
+const float MOTOR1_TRIM_FWD = 0.95; 
+const float MOTOR1_TRIM_REV = 0.95; 
 
 // ---------- MOTOR DIRECTIONS ----------
 
@@ -48,6 +57,18 @@ float currentDistance = 0.0;
 float currentSpeed = 0.0;
 
 unsigned long previousTime = 0;
+
+// ==========================================
+// DISTANCE CALIBRATION
+// ==========================================
+
+float metersToCodeDistance(float desiredMeters) {
+  if (desiredMeters == 0.0) return 0.0;
+  float sign = (desiredMeters > 0.0) ? 1.0 : -1.0;
+  // MULTIPLIES by slope (1.43 * 10.0 - 0.1 = 14.2 units)
+  float calibrated = (CALIBRATION_SLOPE * fabs(desiredMeters)) + CALIBRATION_INTERCEPT;
+  return sign * calibrated;
+}
 
 // ==========================================
 // MOTOR CONTROL
@@ -143,11 +164,12 @@ bool waitForStart() {
 // TRAPEZOIDAL MOTION PROFILE
 // ==========================================
 
-void runTrapezoidalMotion(float targetDistance) {
+void runTrapezoidalMotion(float desiredMeters) {
 
-  bool forward = targetDistance > 0;
+  bool forward = desiredMeters > 0;
 
-  float distanceToTravel = fabs(targetDistance);
+  // Convert desired real-world meters into calibrated code distance
+  float distanceToTravel = fabs(metersToCodeDistance(desiredMeters));
 
   currentDistance = 0.0;
   currentSpeed = 0.0;
@@ -219,7 +241,7 @@ void runEV() {
   Serial.println("EV STARTING");
 
   // STEP 1: FORWARD
-  runTrapezoidalMotion(TARGET_DISTANCE);
+  runTrapezoidalMotion(DESIRED_METERS);
 
   stopMotors();
 
@@ -228,7 +250,7 @@ void runEV() {
   delay(1000);
 
   // STEP 2: BACKWARD
-  runTrapezoidalMotion(-TARGET_DISTANCE);
+  runTrapezoidalMotion(-DESIRED_METERS);
 
   stopMotors();
 
